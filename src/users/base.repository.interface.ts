@@ -2,6 +2,7 @@ import { Query, Document } from 'mongoose';
 
 export interface IUsersRepository<T extends Document> {
   findByEmail(email: string): Promise<T | null>;
+  findByUsername(username: string): Promise<T | null>;
   exists(filter: any): Promise<boolean>;
   create(data: Partial<T>): Promise<T>;
   countDocuments(filter: any): Promise<number>;

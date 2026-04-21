@@ -9,13 +9,23 @@ import { User } from './schema/user.schema/user.schema';
 export class UsersController {
   constructor(private usersService: UsersService) {}
 
-  // Tạo user mới
+
   @Post()
   async create(@Body() createUserDto: CreateUserDto): Promise<User> {
     return await this.usersService.create(createUserDto);
   }
 
-  // Lấy tất cả user
+
+  @Get('email')
+  async findByEmail(@Query('email') email: string): Promise<User> {
+    return await this.usersService.findByEmail(email);
+  }
+
+  @Get('username')
+  async findByUsername(@Query('username') username: string): Promise<User> {
+    return await this.usersService.findByUsername(username);
+  }
+
   @Get()
   findAll(@Query('query') query: string,
           @Query('current') current: string,
@@ -24,25 +34,12 @@ export class UsersController {
     return this.usersService.findAll(query, +current, +pageSize );
   }
 
-  // Lấy user theo ID
   @Get(':id')
   async findById(@Param('id') id: string) {
     return await this.usersService.findById(id);
   }
 
-  // Tìm user theo email
-  @Get('email')
-  async findByEmail(@Param('email') email: string): Promise<User> {
-    return await this.usersService.findByEmail(email);
-  }
 
-  // Tìm user theo username
-  @Get('username')
-  async findByUsername(@Param('username') username: string): Promise<User> {
-    return await this.usersService.findByUsername(username);
-  }
-
-  // Cập nhật user
   @Put(':id')
   async update(
     @Param('id') id: string,
@@ -51,7 +48,7 @@ export class UsersController {
     return await this.usersService.update(id, updateUserDto);
   }
 
-  // Xóa user
+
   @Delete(':id')
   async delete(@Param('id') id: string): Promise<{ message: string }> {
     return await this.usersService.delete(id);

@@ -11,6 +11,10 @@ export class BaseRepository<T extends Document> implements IUsersRepository<T> {
     return this.userModel.findOne({ email }).exec();
   }
 
+  findByUsername(username: string): Promise<T | null> {
+    return this.userModel.findOne({ username }).exec();
+  }
+
   exists(filter: any): Promise<boolean> {
     return this.userModel.exists(filter).then(u => !!u);
   }
