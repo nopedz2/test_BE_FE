@@ -3,67 +3,80 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
-import { Repository } from 'typeorm';
-import { InjectRepository } from '@nestjs/typeorm';
-import { User, UserStatus } from './entities/user.entity';
+import * as bcrypt from 'bcrypt';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UsersRepository } from './users.repository';
 
 @Injectable()
 export class UsersService {
-  constructor(
-    @InjectRepository(User)
-    private repo: Repository<User>,
-  ) {}
+  constructor(private readonly usersRepo: UsersRepository) {}
 
-  async create(data) {
-    const u1 = await this.repo.findOne({ where: { username: data.username } });
-    if (u1) throw new BadRequestException('Username exists');
+  async create(data: CreateUserDto) {
+    const u1 = await this.usersRepo.findByUsername(data.username);
 
-    const u2 = await this.repo.findOne({ where: { email: data.email } });
-    if (u2) throw new BadRequestException('Email exists');
+    if (u1) {
+      throw new BadRequestException('Username exists');
+    }
 
-    const user = this.repo.create(data);
-    return this.repo.save(user);
+    const u2 = await this.usersRepo.findByEmail(data.email);
+
+    if (u2) {
+      throw new BadRequestException('Email exists');
+    }
+
+    const hashedPassword = await bcrypt.hash(data.password, 10);
+
+    await this.usersRepo.createUser({
+      ...data,
+      password: hashedPassword,
+    });
+
+    return { message: 'User created' };
   }
 
-  async findAll() {
-    return this.repo.find();
+  async findAll(limit = 1000, offset = 0) {
+    return this.usersRepo.findAll(limit, offset);
   }
 
   async findOne(id: string) {
-    const user = await this.repo.findOne({ where: { id } });
-    if (!user) throw new NotFoundException('Not found');
-    return user;
-  }
+    const user = await this.usersRepo.findById(id);
 
-  async update(id: string, data) {
-    const user = await this.findOne(id);
+    if (!user) {
+      throw new NotFoundException('Not found');
+    }
 
-    if (user.status === UserStatus.INACTIVE) {
+    if (user.status === 'INACTIVE') {
       throw new BadRequestException('User inactive');
     }
 
-    //  không cho update username
-    if ((data as any).username) {
+    return user;
+  }
+
+  async update(id: string, data: Partial<CreateUserDto>) {
+    const user = await this.findOne(id);
+
+    if (user.status === 'INACTIVE') {
+      throw new BadRequestException('User inactive');
+    }
+
+    if (data.username) {
       throw new BadRequestException('Cannot update username');
     }
 
-    // email phải unique
     if (data.email) {
-      const exist = await this.repo.findOne({ where: { email: data.email } });
-      if (exist && exist.id !== id) {
-        throw new BadRequestException('Email exists');
-      }
+      throw new BadRequestException('Cannot update email');
     }
 
-    Object.assign(user, data);
-    return this.repo.save(user);
+    await this.usersRepo.updateUser(id, data);
+
+    return { message: 'Updated' };
   }
 
   async remove(id: string) {
-    const user = await this.findOne(id);
+    await this.findOne(id);
 
-    // soft delete
-    user.status = UserStatus.INACTIVE;
-    return this.repo.save(user);
+    await this.usersRepo.softDelete(id);
+
+    return { message: 'Deleted (soft)' };
   }
 }

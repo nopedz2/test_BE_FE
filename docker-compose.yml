@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8
+    container_name: mysql-nest
+    restart: always
+   environment:
+  MYSQL_ROOT_PASSWORD: ${DB_PASS:?DB_PASS is required}
+  MYSQL_DATABASE: ${DB_NAME:?DB_NAME is required}
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  app:
+    build: .
+    container_name: nest-app
+    ports:
+      - '5000:5000'
+    depends_on:
+      - db
+   environment:
+  DB_HOST: db
+  DB_PORT: ${DB_PORT:-3306}
+  DB_USER: ${DB_USER:?DB_USER is required}
+  DB_PASS: ${DB_PASS:?DB_PASS is required}
+  DB_NAME: ${DB_NAME:?DB_NAME is required}
+
+volumes:
+  mysql_data:

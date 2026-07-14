@@ -1,36 +1,38 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-} from 'typeorm';
-
-export enum UserStatus {
-  ACTIVE = 'ACTIVE',
-  INACTIVE = 'INACTIVE',
-}
-
-@Entity()
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+@Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ unique: true })
+  @Column()
   username: string;
 
-  @Column({ unique: true })
+  @Column()
   email: string;
 
   @Column()
   password: string;
 
-  @Column({ default: UserStatus.ACTIVE })
-  status: UserStatus;
+  @Column({
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  accessTokenHash: string | null;
 
-  @CreateDateColumn()
+  @Column({
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  refreshTokenHash: string | null;
+
+  @Column()
+  status: string;
+
+  @Column()
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @Column()
   updatedAt: Date;
 }
